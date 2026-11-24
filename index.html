@@ -1,314 +1,1455 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Chirp — What's happening?</title>
-<style>
-* { box-sizing: border-box; }
-body {
-  margin: 0;
-  background: #000;
-  color: #e7e9ea;
-  font-family: Arial, sans-serif;
-}
-.app {
-  display: grid;
-  grid-template-columns: 230px minmax(0, 600px) 300px;
-  max-width: 1200px;
-  margin: auto;
-  min-height: 100vh;
-}
-nav {
-  padding: 24px 18px;
-  border-right: 1px solid #2f3336;
-}
-.logo { color: #1d9bf0; font-size: 30px; font-weight: bold; }
-.nav-item {
-  display: block;
-  padding: 14px 10px;
-  margin: 6px 0;
-  color: #e7e9ea;
-  text-decoration: none;
-  font-size: 18px;
-  border-radius: 25px;
-  cursor: pointer;
-}
-.nav-item:hover { background: #181818; }
-.post-btn {
-  border: 0;
-  background: #1d9bf0;
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Wall</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Sniglet:wght@400;800&display=swap" rel="stylesheet">
+
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+  <style>
+    body {
+  background: color-mix(in srgb, var(--theme-color, #6366f1) 55%, #0f172a);
   color: white;
-  border-radius: 25px;
-  padding: 14px;
-  width: 100%;
-  font-size: 16px;
-  font-weight: bold;
-  cursor: pointer;
+  font-family: 'Sniglet', system-ui, sans-serif;
+  transition: background 0.3s ease;
 }
-main { border-right: 1px solid #2f3336; min-width: 0; }
-header {
-  padding: 20px;
-  font-size: 21px;
-  font-weight: bold;
-  border-bottom: 1px solid #2f3336;
-  position: sticky;
-  top: 0;
-  background: rgba(0,0,0,.9);
-  backdrop-filter: blur(10px);
-}
-.composer { padding: 18px; border-bottom: 8px solid #202327; }
-textarea {
-  width: 100%;
-  min-height: 75px;
-  background: transparent;
-  color: white;
-  border: none;
-  resize: vertical;
-  outline: none;
-  font-size: 18px;
-}
-.composer-bottom {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 10px;
-}
-.hint { color: #71767b; font-size: 13px; }
-.feed-post {
-  padding: 18px;
-  border-bottom: 1px solid #2f3336;
-  display: flex;
-  gap: 12px;
-}
-.avatar {
-  width: 45px;
-  height: 45px;
-  border-radius: 50%;
-  display: grid;
-  place-items: center;
-  background: #263d50;
-  font-size: 22px;
-  flex-shrink: 0;
-}
-.post-content { flex: 1; min-width: 0; }
-.post-meta { color: #71767b; font-size: 14px; margin-bottom: 9px; }
-.post-meta strong { color: #e7e9ea; font-size: 15px; }
-.post-text { line-height: 1.5; overflow-wrap: anywhere; }
-.actions {
-  display: flex;
-  justify-content: space-between;
-  margin-top: 16px;
-  max-width: 400px;
-}
-.action {
-  color: #71767b;
-  background: none;
-  border: none;
-  cursor: pointer;
-  font-size: 14px;
-  padding: 5px;
-}
-.action:hover { color: #1d9bf0; }
-.action.liked { color: #f91880; }
-aside { padding: 18px; }
-.search {
-  width: 100%;
-  border: 1px solid #2f3336;
-  background: #16181c;
-  color: white;
-  border-radius: 25px;
-  padding: 14px;
-  outline: none;
-}
-.trends {
-  background: #16181c;
+    input, textarea { color-scheme: dark; }
+    .wall-card {
+  background: color-mix(in srgb, var(--theme-color, #6366f1) 8%, #111c30);
+  border: 1px solid color-mix(in srgb, var(--theme-color, #6366f1) 25%, #26334a);
   border-radius: 16px;
-  margin-top: 20px;
-  padding: 18px;
+  padding: 16px;
+  transition: background-color 0.3s ease, border-color 0.3s ease;
 }
-.trends h3 { margin-top: 0; }
-.trend { padding: 13px 0; border-bottom: 1px solid #2f3336; }
-.trend:last-child { border: 0; }
-.trend small { color: #71767b; }
-.empty { padding: 40px 20px; text-align: center; color: #71767b; }
-@media(max-width: 950px) {
-  .app { grid-template-columns: 75px minmax(0,600px); justify-content: center; }
-  nav { padding: 20px 10px; }
-  .nav-label, .post-btn-label { display: none; }
-  .nav-item { text-align: center; font-size: 22px; }
-  .post-btn { padding: 14px 0; }
-  aside { display: none; }
+    .muted { color: #94a3b8; }
+    .action {
+  background: #1e293b;
+  border: 1px solid var(--theme-color, #6366f1);
+  border-radius: 10px;
+  padding: 8px 12px;
+  font-size: 13px;
 }
-@media(max-width: 500px) {
-  .app { display: block; padding-bottom: 60px; }
-  nav {
-    position: fixed; bottom: 0; left: 0; right: 0;
-    height: 58px; z-index: 5; background: #000;
-    border-top: 1px solid #2f3336; border-right: 0;
-    display: flex; justify-content: space-around; align-items: center;
-    padding: 0 8px;
-  }
-  .logo, nav .nav-item:nth-of-type(n+4), nav .post-btn { display: none; }
-  .nav-item { margin: 0; padding: 10px; }
-  main { border-right: 0; }
+
+.action:hover {
+  background: var(--theme-hover, #4f46e5);
 }
-</style>
+
+.primary {
+  background: var(--theme-color, #6366f1);
+  border: 1px solid var(--theme-color, #6366f1);
+  border-radius: 10px;
+  padding: 10px 15px;
+  font-weight: 600;
+}
+
+.primary:hover {
+  background: var(--theme-hover, #4f46e5);
+}
+    .primary:hover {
+  background: var(--theme-hover, #4f46e5);
+    }
+    .field {
+      width: 100%;
+      background: #020617;
+      border: 1px solid #334155;
+      border-radius: 10px;
+      padding: 11px 12px;
+      outline: none;
+    }
+    .field:focus { border-color: #818cf8; }
+    .post-image {
+      display: block;
+      width: 100%;
+      max-height: 420px;
+      object-fit: contain;
+      background: #020617;
+      border-radius: 12px;
+      margin-top: 12px;
+    }
+    button:disabled { opacity: .5; cursor: not-allowed; }
+    .hidden { display: none !important; }
+    .reply-card {
+      margin-left: 8px;
+      border-left: 2px solid #334155;
+      padding-left: 12px;
+    }
+    /* Echo Wall theme colors */
+:root {
+  --theme-color: #6366f1;
+  --theme-hover: #4f46e5;
+}
+
+button,
+.action {
+  transition: background-color 0.2s ease, border-color 0.2s ease;
+}
+
+button:not(.theme-option),
+.action {
+  --tw-bg-opacity: 1;
+}
+
+.theme-accent {
+  color: var(--theme-color) !important;
+}
+
+.theme-accent-bg {
+  background-color: var(--theme-color) !important;
+}
+
+.theme-accent-border {
+  border-color: var(--theme-color) !important;
+}
+  </style>
 </head>
-<body>
-<div class="app">
-  <nav>
-    <div class="logo">𝕏</div>
-    <a class="nav-item" href="#" onclick="showAll()">🏠 <span class="nav-label">Home</span></a>
-    <a class="nav-item" href="#search">🔍 <span class="nav-label">Explore</span></a>
-    <a class="nav-item" href="#" onclick="showAll()">🔔 <span class="nav-label">Notifications</span></a>
-    <a class="nav-item" href="#profile">👤 <span class="nav-label">Profile</span></a>
-    <button class="post-btn" onclick="document.getElementById('postInput').focus()">✏️ <span class="post-btn-label">Post</span></button>
-  </nav>
 
-  <main>
-    <header>Home</header>
-    <section class="composer">
-      <textarea id="postInput" maxlength="280" placeholder="What's happening?!"></textarea>
-      <div class="composer-bottom">
-        <span class="hint" id="charCount">0 / 280</span>
-        <button class="post-btn" style="width:auto;padding:10px 24px" onclick="publishPost()">Post</button>
-      </div>
-    </section>
-    <section id="feed"></section>
-  </main>
-
-  <aside id="search">
-    <input class="search" id="searchInput" placeholder="🔍 Search Chirp..." oninput="renderFeed()">
-    <div class="trends">
-      <h3>What's happening</h3>
-      <div class="trend"><small>Technology · Trending</small><br><strong>#AI</strong></div>
-      <div class="trend"><small>Trending</small><br><strong>#Gaming</strong></div>
-      <div class="trend"><small>Technology · Trending</small><br><strong>#WebDevelopment</strong></div>
-      <div class="trend"><small>Trending</small><br><strong>#Chirp</strong></div>
+<body class="min-h-screen">
+<header class="max-w-2xl mx-auto px-4 pt-8 pb-5">
+  
+  <div class="flex items-center justify-between gap-3">
+    <div class="min-w-0">
+      <h1 class="text-4xl font-black tracking-tight text-indigo-400">The Wall</h1>
+      <p class="muted text-sm mt-1">Twitter for (more) racist people.</p>
     </div>
-  </aside>
+
+    <div class="flex items-center gap-2 shrink-0">
+<button id="editProfileBtn" class="action hidden" type="button">Edit profile</button>
+    </div>
+  </div>
+
+</header>
+
+<p id="status" class="max-w-2xl mx-auto px-4 text-xs muted" role="status" aria-live="polite"></p>
+
+<main class="max-w-2xl mx-auto px-4 pb-12 space-y-5">
+<section id="setupPanel" class="wall-card hidden">
+    <h2 class="text-xl font-bold mb-1">Welcome to the wall</h2>
+    <p class="muted text-sm mb-4">Choose a username</p>
+    <form id="setupForm" class="space-y-3">
+      <input id="setupUsername" class="field" minlength="2" maxlength="30"
+        placeholder="Username (2–30 characters)" required>
+      <textarea id="setupBio" class="field" maxlength="250" rows="3"
+        placeholder="Short bio (optional)"></textarea>
+      <button class="primary w-full" type="submit">Create profile</button>
+    </form>
+  </section>
+
+  <section id="myProfile" class="wall-card hidden">
+    <div class="flex items-start gap-3">
+      <div id="myAvatar" class="w-12 h-12 rounded-full bg-indigo-600 flex items-center justify-center text-xl font-bold">?</div>
+      <div class="min-w-0 flex-1">
+        <div id="myUsername" class="font-bold text-lg break-words"></div>
+        <p id="myBio" class="muted text-sm mt-1 whitespace-pre-wrap break-words"></p>
+        <div class="mt-3">
+   <p class="muted text-xs">the clock.</p>
+   <p id="siteTimer" class="text-indigo-300 font-bold text-lg">00:00:00</p>
 </div>
+        <button id="viewMyProfileBtn" class="text-indigo-300 text-sm mt-2">View my profile →</button>
+        <div class="mt-3">
+  <label for="avatarFile" class="action inline-block cursor-pointer">
+    Change profile phy
+  </label>
+  <input
+    id="avatarFile"
+    type="file"
+    accept="image/png,image/jpeg,image/webp,image/gif"
+    class="hidden"
+  >
+  <p class="text-xs muted mt-2">JPG, PNG, WebP or GIF · Maximum 5 MB</p>
+          <div class="mt-4">
+  <p class="text-sm font-semibold mb-2">tissué color</p>
+  <div class="flex flex-wrap gap-3">
+    <button type="button" class="theme-option w-8 h-8 rounded-full border-2 border-white" data-theme="#6366f1" style="background:#6366f1" aria-label="Indigo theme"></button>
+    <button type="button" class="theme-option w-8 h-8 rounded-full border-2 border-white" data-theme="#ec4899" style="background:#ec4899" aria-label="Pink theme"></button>
+    <button type="button" class="theme-option w-8 h-8 rounded-full border-2 border-white" data-theme="#14b8a6" style="background:#14b8a6" aria-label="Teal theme"></button>
+    <button type="button" class="theme-option w-8 h-8 rounded-full border-2 border-white" data-theme="#f97316" style="background:#f97316" aria-label="Orange theme"></button>
+    <button type="button" class="theme-option w-8 h-8 rounded-full border-2 border-white" data-theme="#eab308" style="background:#eab308" aria-label="Gold theme"></button>
+    <button type="button" class="theme-option w-8 h-8 rounded-full border-2 border-white" data-theme="#22c55e" style="background:#22c55e" aria-label="Green theme"></button>
+    <button type="button" class="theme-option w-8 h-8 rounded-full border-2 border-white" data-theme="#3b82f6" style="background:#3b82f6" aria-label="Blue theme"></button>
+  </div>
+</div>
+</div>
+      </div>
+    </div>
+  </section>
 
-<script>
-const initialPosts = [
-  {id:1,name:"Alex Morgan",handle:"alexm",avatar:"😎",text:"Just built my own social media website 🔥 What do you guys think?",likes:24,reposts:8,comments:3,liked:false,time:"now"},
-  {id:2,name:"Sarah Chen",handle:"sarahcodes",avatar:"👩🏻‍💻",text:"Reminder: you don't have to be perfect. You just have to start. 💙",likes:102,reposts:31,comments:12,liked:false,time:"5m"},
-  {id:3,name:"Jordan Lee",handle:"jlee",avatar:"🚀",text:"HTML + CSS + JavaScript = endless possibilities. Keep building!",likes:56,reposts:14,comments:6,liked:false,time:"12m"}
-];
+  <section id="composer" class="wall-card hidden">
+    <h2 class="font-semibold mb-3">write.</h2>
+    <form id="postForm" class="space-y-3">
+      <div>
+   <div class="flex gap-2 mb-2">
+     <button type="button" id="boldBtn" class="action" title="Bold text">
+       <b>B</b>
+     </button>
+   </div>
 
-let posts = JSON.parse(localStorage.getItem("chirp-posts") || "null") || initialPosts;
-let nextId = Math.max(0, ...posts.map(p => p.id)) + 1;
+   <textarea id="postMessage" class="field" maxlength="1000" rows="5"
+     placeholder="Write something bro. it gets automatically deleted every 24 hours"></textarea>
+</div>
+      <label class="flex items-center gap-2 text-sm muted cursor-pointer">
+        <input id="anonymousToggle" type="checkbox">
+        Anon mode
+      </label>
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <label class="action cursor-pointer">
+          Add image
+          <input id="postImage" type="file" accept="image/jpeg,image/png,image/webp,image/gif" class="hidden">
+        </label>
+        <span id="imageLabel" class="muted text-xs">Images up to 5 MB</span>
+      </div>
+      <img id="imagePreview" class="hidden max-h-56 rounded-xl object-contain" alt="Image preview">
+      <button id="publishBtn" class="primary w-full" type="submit">Publish to the Wall</button>
+    </form>
+  </section>
 
-const feed = document.getElementById("feed");
-const input = document.getElementById("postInput");
-
-input.addEventListener("input", () => {
-  document.getElementById("charCount").textContent = input.value.length + " / 280";
-});
-
-function save() {
-  localStorage.setItem("chirp-posts", JSON.stringify(posts));
-}
-
-function publishPost() {
-  const text = input.value.trim();
-  if (!text) {
-    input.focus();
-    return;
-  }
-  posts.unshift({
-    id: nextId++,
-    name: "You",
-    handle: "you",
-    avatar: "😎",
-    text,
-    likes: 0,
-    reposts: 0,
-    comments: 0,
-    liked: false,
-    time: "now"
-  });
-  input.value = "";
-  document.getElementById("charCount").textContent = "0 / 280";
-  save();
-  renderFeed();
-}
-
-function toggleLike(id) {
-  posts = posts.map(p => p.id === id
-    ? {...p, liked: !p.liked, likes: p.likes + (p.liked ? -1 : 1)}
-    : p);
-  save();
-  renderFeed();
-}
-
-function repost(id) {
-  posts = posts.map(p => p.id === id ? {...p, reposts:p.reposts+1} : p);
-  save();
-  renderFeed();
-}
-
-function renderFeed() {
-  const query = (document.getElementById("searchInput")?.value || "").toLowerCase();
-  const filtered = posts.filter(p =>
-    (p.text + p.name + p.handle).toLowerCase().includes(query)
-  );
-
-  if (!filtered.length) {
-    feed.innerHTML = '<div class="empty">No posts found. Try another search!</div>';
-    return;
-  }
-
-  feed.innerHTML = filtered.map(p => `
-    <article class="feed-post">
-      <div class="avatar">${escapeHTML(p.avatar)}</div>
-      <div class="post-content">
-        <div class="post-meta"><strong>${escapeHTML(p.name)}</strong> @${escapeHTML(p.handle)} · ${escapeHTML(p.time)}</div>
-        <div class="post-text">${escapeHTML(p.text).replace(/\n/g,"<br>")}</div>
-        <div class="actions">
-          <button class="action" onclick="commentPost(${p.id})">💬 ${p.comments}</button>
-          <button class="action" onclick="repost(${p.id})">🔁 ${p.reposts}</button>
-          <button class="action ${p.liked ? "liked" : ""}" onclick="toggleLike(${p.id})">${p.liked ? "♥" : "♡"} ${p.likes}</button>
-          <button class="action" onclick="sharePost(${p.id})">↗ Share</button>
+  <section id="profileView" class="wall-card hidden">
+    <div class="flex justify-between items-start gap-3">
+      <div class="flex items-start gap-3 min-w-0">
+        <div id="profileViewAvatar" class="w-16 h-16 shrink-0 rounded-full bg-indigo-600 flex items-center justify-center text-2xl font-bold">?</div>
+        <div class="min-w-0">
+          <h2 id="profileViewName" class="text-xl font-bold break-words"></h2>
+          <p id="profileViewBio" class="muted text-sm mt-2 whitespace-pre-wrap break-words"></p>
+          <p id="profileViewCount" class="text-indigo-300 text-sm mt-3">0 stat</p>
         </div>
       </div>
-    </article>
-  `).join("");
-}
+      <button id="closeProfileBtn" class="action">Close</button>
+    </div>
+    <h3 class="font-semibold mt-5 mb-3">Stat</h3>
+    <div id="profilePosts" class="space-y-3"></div>
+  </section>
 
-function escapeHTML(str) {
-  return String(str).replace(/[&<>"']/g, c => ({
-    "&":"&amp;", "<":"&lt;", ">":"&gt;",
-    '"':"&quot;", "'":"&#39;"
-  }[c]));
-}
+  <section>
+    <div class="flex justify-between items-center mb-3 px-1">
+      <h2 class="text-xl font-bold">The Wall</h2>
+      <div class="flex gap-2">
+        <button id="savedToggleBtn" class="action">☆ Saved</button>
+        <button id="refreshBtn" class="action">↻ Refresh</button>
+      </div>
+    </div>
 
-function commentPost(id) {
-  const comment = prompt("Write a comment:");
-  if (comment && comment.trim()) {
-    posts = posts.map(p => p.id === id ? {...p, comments:p.comments+1} : p);
-    save();
-    renderFeed();
-    alert("Comment added! (Demo only)");
+    <input
+      id="searchInput"
+      class="field mb-4"
+      type="search"
+      placeholder="Search stat or monkey..."
+      autocomplete="off"
+    />
+
+    <div id="feed" class="space-y-4">
+      <div class="wall-card muted text-sm text-center">Loading stat...</div>
+    </div>
+  </section>
+
+  <section id="editPanel" class="wall-card hidden">
+    <h2 class="text-xl font-bold mb-1">Edit your profile</h2>
+    <form id="editForm" class="space-y-3 mt-4">
+      <label class="block text-sm muted">Username</label>
+      <input id="editUsername" class="field" minlength="2" maxlength="30" required>
+      <label class="block text-sm muted">bio</label>
+      <textarea id="editBio" class="field" maxlength="250" rows="3"></textarea>
+      <label class="block text-sm muted">Username color</label>
+      <select id="editUsernameColor" class="field">
+        <option value="#60a5fa">Blue</option><option value="#f87171">Red</option>
+        <option value="#fb923c">Orange</option><option value="#facc15">Yellow</option>
+        <option value="#4ade80">Green</option><option value="#2dd4bf">Teal</option>
+        <option value="#a78bfa">Purple</option><option value="#f472b6">Pink</option>
+        <option value="#f8fafc">White</option><option value="#9ca3af">Gray</option>
+      </select>
+      <div class="flex gap-2">
+        <button type="submit" class="primary flex-1">Save changes</button>
+        <button type="button" id="cancelEditBtn" class="action">Cancel</button>
+      </div>
+    </form>
+  </section>
+
+</main>
+  
+<script>
+(() => {
+  "use strict";
+
+  const SUPABASE_URL = "https://qdncdhvhuhlwrksrxmeq.supabase.co";
+  const SUPABASE_KEY = "sb_publishable_BxFce1GWJtPN03dg8pRnLA_EkRk9-Sq";
+
+  const $ = id => document.getElementById(id);
+
+  if (!window.supabase) {
+    $("status").textContent = "Supabase failed to load. Check your internet connection.";
+    return;
   }
+
+  const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+  let currentUser = null;
+  let myProfile = null;
+  let isAdmin = false;
+  let selectedImage = null;
+  let allPosts = [];
+  let allProfiles = [];
+  let allLikes = [];
+  let channel = null;
+  let loading = false;
+  let showSavedOnly = false;
+  let savedPostIds = new Set();
+  const SAVED_POSTS_KEY = "echoWallSavedPosts";
+
+  function saveSavedPostsFallback() {
+    localStorage.setItem(SAVED_POSTS_KEY, JSON.stringify([...savedPostIds]));
+  }
+
+  function isSaved(postId) {
+    return savedPostIds.has(String(postId));
+  }
+
+  function updateSavedToggleBtn() {
+    const button = $("savedToggleBtn");
+    if (!button) return;
+    button.textContent = showSavedOnly ? "★ Saved only" : "☆ Saved";
+  }
+
+  async function loadSavedPosts() {
+    savedPostIds = new Set();
+
+    const localIds = JSON.parse(localStorage.getItem(SAVED_POSTS_KEY) || "[]");
+    localIds.forEach(id => savedPostIds.add(String(id)));
+
+    if (!currentUser?.id) return;
+
+    try {
+      const { data, error } = await db.from("saved_posts")
+        .select("post_id")
+        .eq("user_id", currentUser.id);
+
+      if (error) throw error;
+
+      (data || []).forEach(row => savedPostIds.add(String(row.post_id)));
+      saveSavedPostsFallback();
+    } catch (err) {
+      console.warn("saved_posts table unavailable, using local fallback:", err);
+      saveSavedPostsFallback();
+    }
+  }
+
+  async function toggleSaved(postId) {
+    if (!currentUser?.id) {
+      alert("Log in to save posts.");
+      return;
+    }
+
+    const key = String(postId);
+    const wasSaved = savedPostIds.has(key);
+
+    try {
+      if (wasSaved) {
+        const { error } = await db.from("saved_posts")
+          .delete()
+          .eq("user_id", currentUser.id)
+          .eq("post_id", postId);
+
+        if (error) throw error;
+        savedPostIds.delete(key);
+      } else {
+        const { error } = await db.from("saved_posts").insert({
+          user_id: currentUser.id,
+          post_id: postId
+        });
+
+        if (error) throw error;
+        savedPostIds.add(key);
+      }
+
+      saveSavedPostsFallback();
+      renderFeed();
+      if (!$("profileView").classList.contains("hidden")) {
+        const profileId = $("profileView").dataset.userId;
+        if (profileId) renderProfilePosts(profileId);
+      }
+    } catch (err) {
+      console.warn("saved_posts update failed, using local fallback:", err);
+      if (wasSaved) savedPostIds.delete(key); else savedPostIds.add(key);
+      saveSavedPostsFallback();
+      renderFeed();
+      if (!$("profileView").classList.contains("hidden")) {
+        const profileId = $("profileView").dataset.userId;
+        if (profileId) renderProfilePosts(profileId);
+      }
+    }
+  }
+
+  function setStatus(message, good = false) {
+    const status = $("status");
+    if (!status) return;
+    status.textContent = message;
+    status.className = "max-w-2xl mx-auto px-4 text-xs mt-3 " + (good ? "text-emerald-400" : "muted");
+  }
+
+  function show(id, visible = true) {
+    $(id).classList.toggle("hidden", !visible);
+  }
+
+  function make(tag, className = "", text) {
+    const el = document.createElement(tag);
+    if (className) el.className = className;
+    if (text !== undefined) el.textContent = String(text);
+    return el;
+  }
+
+  function getProfile(userId) {
+    return allProfiles.find(p => p.user_id === userId) || null;
+  }
+
+  function dateText(value) {
+    const d = new Date(value);
+    return Number.isNaN(d.getTime()) ? "" : d.toLocaleString();
+  }
+
+  function requireUser() {
+  if (!currentUser || !currentUser.id) {
+    alert("Your session isn't ready. Refresh the page and wait until Echo Wall connects.");
+    return false;
+  }
+
+  if (!myProfile) {
+    alert("Please create your username profile first.");
+    return false;
+  }
+
+  return true;
 }
 
-function sharePost(id) {
-  const p = posts.find(p => p.id === id);
-  if (p && navigator.clipboard) {
-    navigator.clipboard.writeText(p.text)
-      .then(() => alert("Post copied!"))
-      .catch(() => alert(p.text));
-  } else if (p) alert(p.text);
+const boldBtn = $("boldBtn");
+  if (boldBtn) {
+    boldBtn.addEventListener("click", () => {
+      const box = $("postMessage");
+      const start = box.selectionStart;
+      const end = box.selectionEnd;
+
+      if (start === end) {
+        alert("Select the text you want to bold first.");
+        return;
+      }
+
+      const selected = box.value.slice(start, end);
+      box.setRangeText(`**${selected}**`, start, end, "select");
+      box.focus();
+    });
+  }
+
+  function appendFormattedText(element, text) {
+  const parts = String(text || "").split(/(\*\*[\s\S]+?\*\*|@[a-zA-Z0-9_]{2,30})/g);
+
+  parts.forEach(part => {
+    const boldMatch = part.match(/^\*\*([\s\S]+)\*\*$/);
+
+    if (boldMatch) {
+      const bold = document.createElement("strong");
+      bold.textContent = boldMatch[1];
+      element.append(bold);
+      return;
+    }
+
+    const mentionMatch = part.match(/^@([a-zA-Z0-9_]{2,30})$/);
+
+    if (mentionMatch) {
+      const username = mentionMatch[1];
+      const profile = allProfiles.find(
+        p => p.username.toLowerCase() === username.toLowerCase()
+      );
+
+      if (profile) {
+        const mention = make(
+          "button",
+          "text-indigo-300 font-bold hover:underline",
+          "@" + profile.username
+        );
+
+        mention.type = "button";
+        mention.addEventListener("click", () => openProfile(profile.user_id));
+        element.append(mention);
+      } else {
+        element.append(document.createTextNode(part));
+      }
+
+      return;
+    }
+
+    element.append(document.createTextNode(part));
+  });
 }
 
-function showAll() {
-  document.getElementById("searchInput").value = "";
-  renderFeed();
+  function renderMyProfile() {
+    if (!myProfile) return;
+
+    $("myUsername").textContent = "@" + myProfile.username;
+    $("myUsername").style.color = myProfile.username_color || "#60a5fa";
+    $("editUsernameColor").value = myProfile.username_color || "#60a5fa";
+    $("myBio").textContent = myProfile.bio || "No bio yet.";
+
+    const avatar = $("myAvatar");
+    avatar.replaceChildren();
+
+    if (myProfile.avatar_url) {
+      const img = make("img", "w-12 h-12 rounded-full object-cover");
+      img.src = myProfile.avatar_url;
+      img.alt = "Your profile picture";
+      avatar.className = "w-12 h-12 rounded-full overflow-hidden";
+      avatar.append(img);
+    } else {
+      avatar.className =
+        "w-12 h-12 rounded-full bg-indigo-600 flex items-center justify-center text-xl font-bold";
+      avatar.textContent = myProfile.username.slice(0, 1).toUpperCase();
+    }
+
+    $("editUsername").value = myProfile.username;
+    $("editBio").value = myProfile.bio || "";
+
+    show("myProfile");
+    show("composer");
+    show("editProfileBtn");
+    show("setupPanel", false);
+  }
+
+  function startRealtime() {
+    if (channel) return;
+
+    channel = db.channel("echo-wall-changes")
+      .on("postgres_changes", { event: "*", schema: "public", table: "posts" }, async () => {
+        await refreshData();
+      })
+      .on("postgres_changes", { event: "*", schema: "public", table: "profiles" }, async () => {
+        await refreshData();
+      })
+      .subscribe();
+  }
+
+  async function ensureSession() {
+    const { data: sessionData, error: sessionError } = await db.auth.getSession();
+    if (sessionError) throw sessionError;
+
+    if (sessionData.session && sessionData.session.user) {
+      currentUser = sessionData.session.user;
+    } else {
+      const { data, error } = await db.auth.signInAnonymously();
+
+      if (error) {
+        throw new Error(
+          "Anonymous sign-in failed. In Supabase, enable Authentication → Sign In / Providers → Anonymous Sign-Ins. Details: " +
+          error.message
+        );
+      }
+
+      currentUser = data.user;
+    }
+
+    if (!currentUser || !currentUser.id) {
+      throw new Error("Supabase did not return a user session. Please refresh.");
+    }
+    const { data: adminRecord, error: adminError } = await db
+  .from("site_admins")
+  .select("user_id")
+  .eq("user_id", currentUser.id)
+  .maybeSingle();
+
+if (adminError) {
+  console.warn("Admin status could not be checked; continuing as a regular user:", adminError.message);
+  isAdmin = false;
+} else {
+  isAdmin = !!adminRecord;
 }
 
-renderFeed();
+    const { data: profile, error } = await db.from("profiles")
+      .select("user_id, username, bio, avatar_url, created_at, username_color")
+      .eq("user_id", currentUser.id)
+      .maybeSingle();
+
+    if (error) throw error;
+
+    if (profile) {
+      myProfile = profile;
+      renderMyProfile();
+      setStatus("Connected · public wall", true);
+    } else {
+      show("setupPanel");
+      setStatus("Choose a username to finish setting up.");
+    }
+  }
+
+  async function refreshData() {
+    const [postsRes, profilesRes, likesRes] = await Promise.all([
+      db.from("posts")
+        .select("id, user_id, username, message, created_at, parent_post_id, image_url, pinned")
+        .order("created_at", { ascending: false })
+        .limit(200),
+      db.from("profiles").select("user_id, username, bio, avatar_url, created_at, username_color"),
+      db.from("likes").select("post_id, user_id")
+    ]);
+
+    if (postsRes.error) throw postsRes.error;
+    if (profilesRes.error) throw profilesRes.error;
+    if (likesRes.error) throw likesRes.error;
+
+    allPosts = postsRes.data || [];
+    allProfiles = profilesRes.data || [];
+    allLikes = likesRes.data || [];
+
+    renderFeed();
+
+    if (!$("profileView").classList.contains("hidden")) {
+      const profileId = $("profileView").dataset.userId;
+      if (profileId) renderProfilePosts(profileId);
+    }
+  }
+
+  function profileButton(userId, fallbackName) {
+    const profile = getProfile(userId);
+    const button = make(
+      "button",
+      "text-indigo-300 font-semibold text-sm hover:underline",
+      "@" + (profile?.username || fallbackName || "user")
+    );
+
+    button.style.color = profile?.username_color || "#a5b4fc";
+    if (userId) {
+      button.addEventListener("click", () => openProfile(userId));
+    } else {
+      button.disabled = true;
+    }
+
+    return button;
+  }
+
+  function timeLeftText(createdAt) {
+    const expiresAt = new Date(createdAt).getTime() + 24 * 60 * 60 * 1000;
+    const remaining = expiresAt - Date.now();
+
+    if (remaining <= 0) return "Expired";
+
+    const hours = Math.floor(remaining / (1000 * 60 * 60));
+    const minutes = Math.floor((remaining % (1000 * 60 * 60)) / (1000 * 60));
+
+    return `⏳ ${hours}h ${minutes}m left`;
+  }
+
+  function updateCountdowns() {
+    document.querySelectorAll("[data-expires-at]").forEach(countdown => {
+      const remaining = Number(countdown.dataset.expiresAt) - Date.now();
+
+      if (remaining <= 0) {
+        countdown.textContent = "⏳ Expired";
+        return;
+      }
+
+      const hours = Math.floor(remaining / (1000 * 60 * 60));
+      const minutes = Math.floor((remaining % (1000 * 60 * 60)) / (1000 * 60));
+
+      countdown.textContent = `⏳ ${hours}h ${minutes}m left`;
+    });
+  }
+
+  setInterval(updateCountdowns, 60 * 1000);
+
+  function renderPost(post, isReply = false) {
+    const card = make("article", "wall-card");
+    if (isReply) card.classList.add("reply-card");
+
+    const top = make("div", "flex justify-between items-start gap-3");
+    const author = make("div", "min-w-0");
+
+const avatar = make("div", "w-10 h-10 rounded-full overflow-hidden bg-indigo-600 flex items-center justify-center text-white font-bold text-sm shrink-0");
+const postProfile = (allProfiles || []).find(p => p.user_id === post.user_id);
+
+if (postProfile?.avatar_url && String(post.username || "").toLowerCase() !== "anonymous") {
+  const avatarImg = document.createElement("img");
+  avatarImg.src = postProfile.avatar_url;
+  avatarImg.alt = "";
+  avatarImg.className = "w-full h-full object-cover";
+  avatar.append(avatarImg);
+} else {
+  avatar.textContent = String(post.username || "?").toLowerCase() === "anonymous"
+    ? "?"
+    : String(post.username || "?").charAt(0).toUpperCase();
+}
+    
+    const isAnonymousPost = String(post.username || "").toLowerCase() === "anonymous";
+    const authorName = isAnonymousPost
+      ? make("span", "font-semibold text-sm text-slate-200", "Anonymous")
+      : profileButton(post.user_id, post.username);
+
+     const authorRow = make("div", "flex items-center gap-3");
+authorRow.append(avatar);
+
+const authorDetails = make("div", "min-w-0");
+authorDetails.append(authorName);
+authorRow.append(authorDetails);
+
+author.append(authorRow);
+author.append(make("p", "muted text-xs mt-1", dateText(post.created_at)));
+    
+    const countdown = make("p", "muted text-xs mt-1", timeLeftText(post.created_at));
+    countdown.dataset.expiresAt = new Date(post.created_at).getTime() + 24 * 60 * 60 * 1000;
+    author.append(countdown);
+    top.append(author);
+
+    if (post.user_id && post.user_id === currentUser?.id) {
+      top.append(make("span", "text-xs text-emerald-400", "You"));
+    }
+
+    card.append(top);
+
+    const messageEl = make("p", "text-sm mt-3 whitespace-pre-wrap break-words");
+    appendFormattedText(messageEl, post.message || "");
+    card.append(messageEl);
+
+    if (post.image_url) {
+      const img = make("img", "post-image");
+      img.src = post.image_url;
+      img.alt = "Image shared on Echo Wall";
+      img.loading = "lazy";
+      img.onerror = () => img.remove();
+      card.append(img);
+    }
+
+    const likeRows = allLikes.filter(l => String(l.post_id) === String(post.id));
+    const liked = likeRows.some(l => l.user_id === currentUser?.id);
+    const actions = make("div", "flex flex-wrap items-center gap-2 mt-4");
+
+    const likeBtn = make(
+      "button",
+      "action",
+      (liked ? "▲" : "△") + " Tri · " + likeRows.length
+    );
+
+    likeBtn.addEventListener("click", async () => {
+      if (!requireUser()) return;
+
+      likeBtn.disabled = true;
+
+      try {
+        if (liked) {
+          const { error } = await db.from("likes").delete()
+            .eq("post_id", post.id)
+            .eq("user_id", currentUser.id);
+
+          if (error) throw error;
+        } else {
+          const { error } = await db.from("likes").insert({
+            post_id: post.id,
+            user_id: currentUser.id
+          });
+
+          if (error) throw error;
+        }
+
+        await refreshData();
+      } catch (err) {
+        alert("Couldn't update your like: " + err.message);
+      } finally {
+        likeBtn.disabled = false;
+      }
+    });
+
+    actions.append(likeBtn);
+
+    const saveBtn = make("button", "action", isSaved(post.id) ? "★ Saved" : "☆ Save");
+    saveBtn.addEventListener("click", () => {
+      toggleSaved(post.id);
+    });
+    actions.append(saveBtn);
+
+        if (isAdmin || (post.user_id && post.user_id === currentUser?.id)) {
+      const deleteBtn = make("button", "action text-rose-400", "🗑 Delete");
+
+      deleteBtn.addEventListener("click", async () => {
+        if (!requireUser()) return;
+        if (!confirm("Delete this post? Replies may also be deleted.")) return;
+
+        deleteBtn.disabled = true;
+        deleteBtn.textContent = "Deleting...";
+
+        try {
+          let error;
+
+          if (isAdmin) {
+            const result = await db.rpc("admin_delete_post", {
+              p_post_id: post.id
+            });
+            error = result.error;
+          } else {
+            const result = await db.from("posts")
+              .delete()
+              .eq("id", post.id)
+              .eq("user_id", currentUser.id);
+            error = result.error;
+          }
+
+          if (error) throw error;
+
+          await refreshData();
+          setStatus("Post deleted!", true);
+        } catch (err) {
+          alert("Couldn't delete post: " + err.message);
+          deleteBtn.disabled = false;
+          deleteBtn.textContent = "🗑 Delete";
+        }
+      });
+
+      actions.append(deleteBtn);
+    }
+
+    if (isAdmin) {
+      const pinBtn = make(
+        "button",
+        "action text-indigo-300",
+        post.pinned ? "📌 Unpin" : "📌 Pin"
+      );
+
+      pinBtn.addEventListener("click", async () => {
+        pinBtn.disabled = true;
+
+        try {
+          const { error } = await db.rpc("admin_set_post_pinned", {
+            p_post_id: post.id,
+            p_pinned: !post.pinned
+          });
+
+          if (error) throw error;
+
+          await refreshData();
+          setStatus(post.pinned ? "Post unpinned!" : "Post pinned!", true);
+        } catch (err) {
+          alert("Couldn't change pin status: " + err.message);
+        } finally {
+          pinBtn.disabled = false;
+        }
+      });
+
+      actions.append(pinBtn);
+    }
+
+    let replyBtn = null;
+    let replyArea = null;
+    let replyInput = null;
+    let replySubmit = null;
+
+    if (!isReply) {
+      replyBtn = make("button", "action", "↩ Oud");
+      actions.append(replyBtn);
+    }
+
+    card.append(actions);
+
+    if (!isReply) {
+      replyArea = make("div", "hidden mt-3");
+      const replyForm = make("form", "space-y-2");
+
+      replyInput = make("textarea", "field");
+      replyInput.rows = 4;
+      replyInput.maxLength = 1000;
+      replyInput.placeholder = "Write an oud...";
+      replyInput.required = true;
+
+      replySubmit = make("button", "primary", "Send oud");
+      replySubmit.type = "submit";
+
+      replyForm.append(replyInput, replySubmit);
+
+      replyForm.addEventListener("submit", async event => {
+        event.preventDefault();
+
+        if (!requireUser()) return;
+
+        const message = replyInput.value.trim();
+
+        if (!message) {
+          alert("Please write an oud first.");
+          return;
+        }
+
+        if (message.length > 1000) {
+          alert("Replies can be up to 1,000 characters.");
+          return;
+        }
+
+        replySubmit.disabled = true;
+        replySubmit.textContent = "Sending...";
+
+        try {
+          const { error } = await db.from("posts").insert({
+            user_id: currentUser.id,
+            username: myProfile.username,
+            message,
+            parent_post_id: post.id,
+            image_url: null
+          });
+
+          if (error) throw error;
+
+          replyInput.value = "";
+          replyArea.classList.add("hidden");
+          await refreshData();
+          setStatus("Reply posted!", true);
+        } catch (err) {
+          alert("Couldn't send reply: " + err.message);
+        } finally {
+          replySubmit.disabled = false;
+          replySubmit.textContent = "Send Oud";
+        }
+      });
+
+      replyArea.append(replyForm);
+      card.append(replyArea);
+
+      replyBtn.addEventListener("click", () => {
+        replyArea.classList.toggle("hidden");
+        if (!replyArea.classList.contains("hidden")) replyInput.focus();
+      });
+
+      const replies = allPosts
+        .filter(p => p.parent_post_id != null && String(p.parent_post_id) === String(post.id))
+        .sort((a, b) => new Date(a.created_at) - new Date(b.created_at));
+
+      if (replies.length) {
+        const repliesBox = make("div", "mt-4 space-y-3");
+        replies.forEach(reply => repliesBox.append(renderPost(reply, true)));
+        card.append(repliesBox);
+      }
+    }
+
+    return card;
+  }
+
+  function renderFeed() {
+    const feed = $("feed");
+    feed.replaceChildren();
+
+    const query = ($("searchInput")?.value || "").trim().toLowerCase();
+
+    const posts = allPosts.filter(post => {
+      if (post.parent_post_id != null) return false;
+      if (showSavedOnly && !isSaved(post.id)) return false;
+
+      const profile = getProfile(post.user_id);
+      const username = profile?.username || post.username || "";
+
+      return (
+        (post.message || "").toLowerCase().includes(query) ||
+        username.toLowerCase().includes(query)
+      );
+    });
+
+    if (!posts.length) {
+      feed.append(make(
+        "div",
+        "wall-card muted text-sm text-center",
+        showSavedOnly
+          ? "No saved posts yet."
+          : (query ? "No posts match your search." : "No posts yet. Be the first to publish!")
+      ));
+      return;
+    }
+
+    posts.sort((a, b) => {
+  if (Boolean(a.pinned) !== Boolean(b.pinned)) {
+    return a.pinned ? -1 : 1;
+  }
+
+  return new Date(b.created_at) - new Date(a.created_at);
+});
+
+posts.forEach(post => feed.append(renderPost(post)));
+  }
+
+  function renderProfilePosts(userId) {
+    const list = $("profilePosts");
+    list.replaceChildren();
+
+    const activePosts = allPosts.filter(p =>
+      p.user_id === userId &&
+      p.parent_post_id == null &&
+      new Date(p.created_at).getTime() + 24 * 60 * 60 * 1000 > Date.now()
+    );
+
+    if (!activePosts.length) {
+      list.append(make("p", "muted text-sm", "No active posts yet."));
+      return;
+    }
+
+    activePosts.forEach(post => list.append(renderPost(post)));
+  }
+
+  async function openProfile(userId) {
+    const profile = getProfile(userId);
+
+    if (!profile) {
+      alert("This profile is unavailable. Try refreshing the wall.");
+      return;
+    }
+
+    $("profileView").dataset.userId = userId;
+    $("profileViewName").textContent = "@" + profile.username;
+    $("profileViewName").style.color = profile.username_color || "#60a5fa";
+    $("profileViewBio").textContent = profile.bio || "No bio yet.";
+
+    const avatar = $("profileViewAvatar");
+    avatar.replaceChildren();
+
+    if (profile.avatar_url) {
+      const img = make("img", "w-16 h-16 rounded-full object-cover");
+      img.src = profile.avatar_url;
+      img.alt = "Profile picture";
+      avatar.className = "w-16 h-16 shrink-0 rounded-full overflow-hidden";
+      avatar.append(img);
+    } else {
+      avatar.className =
+        "w-16 h-16 shrink-0 rounded-full bg-indigo-600 flex items-center justify-center text-2xl font-bold";
+      avatar.textContent = profile.username.slice(0, 1).toUpperCase();
+    }
+
+    const postCount = allPosts.filter(p =>
+      p.user_id === userId && p.parent_post_id == null
+    ).length;
+
+    $("profileViewCount").textContent =
+      postCount + (postCount === 1 ? " post" : " posts");
+
+    renderProfilePosts(userId);
+    show("profileView");
+    $("profileView").scrollIntoView({
+      behavior: "smooth",
+      block: "start"
+    });
+  }
+
+  $("setupForm").addEventListener("submit", async event => {
+    event.preventDefault();
+
+    if (!currentUser?.id) {
+      alert("Your session is not ready. Refresh and try again.");
+      return;
+    }
+
+    const username = $("setupUsername").value.trim();
+    const bio = $("setupBio").value.trim();
+
+    if (username.length < 2 || username.length > 30) {
+      alert("Username must be 2–30 characters.");
+      return;
+    }
+
+    const button = $("setupForm").querySelector('button[type="submit"]');
+    button.disabled = true;
+    button.textContent = "Creating profile...";
+
+    try {
+      const { data, error } = await db.from("profiles").insert({
+        user_id: currentUser.id,
+        username,
+        bio,
+        avatar_url: null
+      }).select("user_id, username, bio, avatar_url, created_at, username_color").single();
+
+      if (error) throw error;
+
+      myProfile = data;
+      renderMyProfile();
+        await refreshData();
+        startRealtime();
+      setStatus("Your profile is ready!", true);
+    } catch (err) {
+      alert(err.code === "23505"
+        ? "That username is already taken. Please choose another."
+        : "Couldn't create profile: " + err.message);
+    } finally {
+      button.disabled = false;
+      button.textContent = "Create my profile";
+    }
+  });
+
+  $("postImage").addEventListener("change", () => {
+    const file = $("postImage").files[0] || null;
+
+    selectedImage = file;
+    $("imagePreview").classList.add("hidden");
+    $("imageLabel").textContent = file ? file.name : "Images up to 5 MB";
+
+    if (!file) return;
+
+    const types = ["image/jpeg", "image/png", "image/webp", "image/gif"];
+
+    if (!types.includes(file.type)) {
+      alert("Choose a JPG, PNG, WEBP, or GIF image.");
+      $("postImage").value = "";
+      selectedImage = null;
+      $("imageLabel").textContent = "Images up to 5 MB";
+      return;
+    }
+
+    if (file.size > 5 * 1024 * 1024) {
+      alert("Images must be 5 MB or smaller.");
+      $("postImage").value = "";
+      selectedImage = null;
+      $("imageLabel").textContent = "Images up to 5 MB";
+      return;
+    }
+
+    $("imagePreview").src = URL.createObjectURL(file);
+    $("imagePreview").classList.remove("hidden");
+  });
+
+  $("postForm").addEventListener("submit", async event => {
+    event.preventDefault();
+
+    if (!requireUser()) return;
+
+    const message = $("postMessage").value.trim();
+
+    if (!message && !selectedImage) {
+      alert("Write a message or choose an image.");
+      return;
+    }
+
+    if (message.length > 1000) {
+      alert("Posts can be up to 1,000 characters.");
+      return;
+    }
+
+    const button = $("publishBtn");
+    button.disabled = true;
+    button.textContent = "Publishing...";
+
+    try {
+      let imageUrl = null;
+
+      if (selectedImage) {
+        const ext = selectedImage.name.split(".").pop().toLowerCase();
+        const path = currentUser.id + "/" + crypto.randomUUID() + "." + ext;
+
+        const { error: uploadError } = await db.storage.from("echo-images").upload(
+          path,
+          selectedImage,
+          {
+            contentType: selectedImage.type,
+            cacheControl: "3600",
+            upsert: false
+          }
+        );
+
+        if (uploadError) throw uploadError;
+
+        imageUrl = db.storage.from("echo-images").getPublicUrl(path).data.publicUrl;
+      }
+
+      const isAnonymousPost = $("anonymousToggle").checked;
+      const postUsername = isAnonymousPost ? "Anonymous" : myProfile.username;
+
+      const { error } = await db.from("posts").insert({
+        user_id: currentUser.id,
+        username: postUsername,
+        message,
+        image_url: imageUrl,
+        parent_post_id: null
+      });
+
+      if (error) throw error;
+
+      $("postMessage").value = "";
+      $("postImage").value = "";
+      $("anonymousToggle").checked = false;
+      $("imagePreview").classList.add("hidden");
+      $("imageLabel").textContent = "Images up to 5 MB";
+      selectedImage = null;
+
+      await refreshData();
+      setStatus("Published successfully!", true);
+    } catch (err) {
+      alert("Couldn't publish your post: " + err.message);
+    } finally {
+      button.disabled = false;
+      button.textContent = "Publish to Echo Wall";
+    }
+  });
+
+  $("editProfileBtn").addEventListener("click", () => {
+    if (!myProfile) return;
+
+    $("editUsername").value = myProfile.username;
+    $("editBio").value = myProfile.bio || "";
+    $("editUsernameColor").value = myProfile.username_color || "#60a5fa";
+
+    show("editPanel");
+    $("editPanel").scrollIntoView({ behavior: "smooth", block: "center" });
+  });
+
+  $("cancelEditBtn").addEventListener("click", () => show("editPanel", false));
+
+  $("editForm").addEventListener("submit", async event => {
+    event.preventDefault();
+
+    if (!requireUser()) return;
+
+    const username = $("editUsername").value.trim();
+    const bio = $("editBio").value.trim();
+    const username_color = $("editUsernameColor").value;
+
+    if (username.length < 2 || username.length > 30) {
+      alert("Username must be 2–30 characters.");
+      return;
+    }
+
+    const button = $("editForm").querySelector('button[type="submit"]');
+    button.disabled = true;
+
+    try {
+      const { data, error } = await db.from("profiles")
+        .update({ username, bio, username_color })
+        .eq("user_id", currentUser.id)
+        .select("user_id, username, bio, avatar_url, created_at, username_color")
+        .single();
+
+      if (error) throw error;
+
+      myProfile = data;
+      renderMyProfile();
+      show("editPanel", false);
+      await refreshData();
+      setStatus("Profile updated!", true);
+    } catch (err) {
+      alert(err.code === "23505"
+        ? "That username is already taken."
+        : "Couldn't update profile: " + err.message);
+    } finally {
+      button.disabled = false;
+    }
+  });
+
+  $("viewMyProfileBtn").addEventListener("click", () => {
+    if (currentUser?.id) openProfile(currentUser.id);
+  });
+
+  $("closeProfileBtn").addEventListener("click", () => show("profileView", false));
+
+  $("searchInput").addEventListener("input", () => {
+    renderFeed();
+  });
+
+  $("savedToggleBtn").addEventListener("click", () => {
+    showSavedOnly = !showSavedOnly;
+    updateSavedToggleBtn();
+    renderFeed();
+  });
+
+  $("refreshBtn").addEventListener("click", async () => {
+    const button = $("refreshBtn");
+    button.disabled = true;
+
+    try {
+      await refreshData();
+      setStatus("Wall refreshed.", true);
+    } catch (err) {
+      alert("Couldn't refresh the wall: " + err.message);
+    } finally {
+      button.disabled = false;
+    }
+  });
+
+  $("avatarFile").addEventListener("change", async (event) => {
+  const file = event.target.files[0];
+  if (!file) return;
+
+  const allowedTypes = [
+    "image/jpeg",
+    "image/png",
+    "image/webp",
+    "image/gif"
+  ];
+
+  if (!allowedTypes.includes(file.type)) {
+    alert("Please choose a JPG, PNG, WebP, or GIF image.");
+    event.target.value = "";
+    return;
+  }
+
+  if (file.size > 5 * 1024 * 1024) {
+    alert("Your profile picture must be 5 MB or smaller.");
+    event.target.value = "";
+    return;
+  }
+
+  try {
+    if (!currentUser) {
+      alert("Please wait for your account to load, then try again.");
+      return;
+    }
+
+    setStatus("Uploading profile picture...");
+
+    const extension = file.type === "image/jpeg"
+      ? "jpg"
+      : file.type.split("/")[1];
+
+    const filePath = `${currentUser.id}/${crypto.randomUUID()}.${extension}`;
+
+    const { error: uploadError } = await db.storage
+      .from("avatars")
+      .upload(filePath, file, {
+        cacheControl: "3600",
+        upsert: false,
+        contentType: file.type
+      });
+
+    if (uploadError) throw uploadError;
+
+    const { data: publicData } = db.storage
+      .from("avatars")
+      .getPublicUrl(filePath);
+
+    const avatarUrl = publicData.publicUrl;
+
+    const { error: profileError } = await db
+      .from("profiles")
+      .update({ avatar_url: avatarUrl })
+      .eq("user_id", currentUser.id);
+
+    if (profileError) throw profileError;
+
+    myProfile = { ...myProfile, avatar_url: avatarUrl };
+
+    await refreshData();
+
+    setStatus("Profile picture updated!", true);
+    alert("Your profile picture has been updated!");
+  } catch (err) {
+    console.error("Avatar upload failed:", err);
+    alert("Couldn't upload your profile picture: " + err.message);
+    setStatus("Profile picture upload failed.");
+  } finally {
+    event.target.value = "";
+  }
+});
+  // Echo Wall theme color settings
+(function setupThemeColors() {
+  const defaultColor = "#6366f1";
+
+  const allowedColors = [
+    "#6366f1",
+    "#ec4899",
+    "#14b8a6",
+    "#f97316",
+    "#eab308",
+    "#22c55e",
+    "#3b82f6"
+  ];
+
+  function applyTheme(color) {
+    if (!allowedColors.includes(color)) {
+      color = defaultColor;
+    }
+
+    document.documentElement.style.setProperty("--theme-color", color);
+
+    const hoverColors = {
+      "#6366f1": "#4f46e5",
+      "#ec4899": "#db2777",
+      "#14b8a6": "#0f766e",
+      "#f97316": "#ea580c",
+      "#eab308": "#ca8a04",
+      "#22c55e": "#16a34a",
+      "#3b82f6": "#2563eb"
+    };
+
+    document.documentElement.style.setProperty(
+      "--theme-hover",
+      hoverColors[color] || defaultColor
+    );
+
+    document.querySelectorAll(".theme-accent").forEach(el => {
+      el.style.color = color;
+    });
+
+    document.querySelectorAll(".theme-accent-bg").forEach(el => {
+      el.style.backgroundColor = color;
+    });
+
+    document.querySelectorAll(".theme-accent-border").forEach(el => {
+      el.style.borderColor = color;
+    });
+
+    document.querySelectorAll(".theme-option").forEach(button => {
+      const selected = button.dataset.theme === color;
+      button.style.outline = selected ? "3px solid white" : "none";
+      button.style.outlineOffset = "3px";
+    });
+  }
+
+  try {
+    applyTheme(localStorage.getItem("echoWallTheme") || defaultColor);
+  } catch {
+    applyTheme(defaultColor);
+  }
+
+  document.addEventListener("click", event => {
+    const button = event.target.closest(".theme-option");
+    if (!button) return;
+
+    const color = button.dataset.theme;
+    if (!allowedColors.includes(color)) return;
+
+    applyTheme(color);
+
+    try {
+      localStorage.setItem("echoWallTheme", color);
+    } catch {
+      // Theme still works for this visit if saving is unavailable.
+    }
+  });
+})();
+  async function init() {
+  updateSavedToggleBtn();
+
+  await ensureSession();
+  await loadSavedPosts();
+  await refreshData();
+  startRealtime();
+
+  // Start the visit timer
+  const visitStartedAt = Date.now();
+
+  setInterval(() => {
+    const timer = $("siteTimer");
+    if (!timer) return;
+
+    const totalSeconds = Math.floor(
+      (Date.now() - visitStartedAt) / 1000
+    );
+
+    const hours = String(
+      Math.floor(totalSeconds / 3600)
+    ).padStart(2, "0");
+
+    const minutes = String(
+      Math.floor((totalSeconds % 3600) / 60)
+    ).padStart(2, "0");
+
+    const seconds = String(
+      totalSeconds % 60
+    ).padStart(2, "0");
+
+    timer.textContent = `${hours}:${minutes}:${seconds}`;
+  }, 1000);
+}
+
+  init().catch(err => {
+    console.error(err);
+    setStatus("Connection issue: " + (err.message || "Unknown error"));
+    alert("Echo Wall couldn't connect: " + (err.message || "Unknown error"));
+  });
+})();
 </script>
 </body>
 </html>
