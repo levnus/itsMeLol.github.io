@@ -80,6 +80,13 @@
   output.innerHTML += `<p>Unknown command: ${command}</p>`;
 }
       }
+       input.addEventListener('input', function() {
+  // Matches "##" even if there are spaces in between (like "# #")
+  if (/#\s*#/.test(input.value)) {
+    input.value = '';
+  }
+});
+
     });
   </script>
    </body> 
