@@ -60,13 +60,25 @@
 
         // Check the command
         if (command === '/help') {
-          output.innerHTML += `<p>hii</p>`;
-        } else if (command !== '') {
-          output.innerHTML += `<p>Unknown command: ${command}</p>`;
-        }
+          output.innerHTML += `<p>/calc: do simple arithmetic</p>`;
+        } else if (command.startsWith('/calc ')) {
+  // Remove "/calc " to get just the equation
+  const equation = command.slice(6).trim();
 
-        // Clear the input box for the next command
-        input.value = '';
+  // Only allow numbers, spaces, decimals, parentheses, and + - * /
+  if (/^[0-9+\-*/().\s]+$/.test(equation)) {
+    try {
+      const answer = Function(`"use strict"; return (${equation})`)();
+      output.innerHTML += `<p>${answer}</p>`;
+    } catch {
+      output.innerHTML += `<p>Invalid math equation</p>`;
+    }
+  } else {
+    output.innerHTML += `<p>Only +, -, *, and / are allowed</p>`;
+  }
+} else if (command !== '') {
+  output.innerHTML += `<p>Unknown command: ${command}</p>`;
+}
       }
     });
   </script>
